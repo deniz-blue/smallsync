@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS log (
   key   TEXT    UNIQUE
 );
 CREATE INDEX IF NOT EXISTS log_record ON log (type, id, seq);
-CREATE TABLE IF NOT EXISTS store (uuid TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS store (uuid TEXT NOT NULL, restored_at INTEGER);
 """
 
 MISSING = object()
@@ -43,14 +43,20 @@ def create(path: str) -> None:
     with opened(path) as connection:
         connection.execute("PRAGMA journal_mode=WAL")
         connection.executescript(SCHEMA)
+        columns = [row[1] for row in connection.execute("PRAGMA table_info(store)")]
+        if "restored_at" not in columns:
+            connection.execute("ALTER TABLE store ADD COLUMN restored_at INTEGER")
         connection.execute(
             "INSERT INTO store (uuid) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM store)",
             (str(uuid.uuid4()),),
         )
 
 
-def store_uuid(connection: sqlite3.Connection) -> str:
-    return connection.execute("SELECT uuid FROM store").fetchone()[0]
+def store_identity(connection: sqlite3.Connection) -> dict[str, Any]:
+    store_uuid, restored_at = connection.execute("SELECT uuid, restored_at FROM store").fetchone()
+    if restored_at is None:
+        return {"uuid": store_uuid}
+    return {"uuid": store_uuid, "restoredAt": restored_at}
 
 
 @contextmanager

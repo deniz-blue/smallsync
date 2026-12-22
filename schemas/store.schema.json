@@ -16,7 +16,11 @@
 		"uuid": {
 			"type": "string",
 			"format": "uuid",
-			"description": "The store's id. A store that starts over, empty or from a backup, gets a new one."
+			"description": "The store's id. It never changes, even when the store is restored from a backup."
+		},
+		"restoredAt": {
+			"type": "integer",
+			"description": "When the store was last restored from a backup, in milliseconds. Left out if it never was."
 		},
 		"sse": {
 			"type": "boolean",

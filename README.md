@@ -54,7 +54,9 @@ Error responses:
 ```
 
 - `$type`: the protocol and its version.
-- `uuid`: the store's id. A store that starts over, empty or from a backup, gets a new one.
+- `uuid`: the store's id. It never changes, even when the store is restored from a backup.
+- `restoredAt`: when the store was last restored from a backup, in milliseconds. Left out if it
+  never was.
 - `sse`: whether `/subscribe` exists.
 - `scopes`: what the request may do, with its token or without one ([Tokens](#tokens)).
 
@@ -77,7 +79,8 @@ Clients:
 - leave records of types they don't know alone
 - pull from their last `seq`, or from `0` when new or when their last pull is over a year old,
   keeping their unpushed entries
-- pull from `0` when the store's `uuid` changed, with every record they have as an unpushed `set`
+- pull from `0` when the store's `restoredAt` or `uuid` isn't the one they last saw, with every
+  record they have as an unpushed `set`
 
 ### `POST /push`
 
@@ -143,11 +146,11 @@ CREATE TABLE log (
   key   TEXT    UNIQUE
 );
 CREATE INDEX log_record ON log (type, id, seq);
-CREATE TABLE store (uuid TEXT NOT NULL);
+CREATE TABLE store (uuid TEXT NOT NULL, restored_at INTEGER);
 ```
 
 - Push: look up the `key`, read the record's entries, apply them, check the new entry, insert it.
 - Pull: select by `seq`.
 - Fold: delete a record's older rows and rewrite the newest.
-- Restoring a backup: give it a new `uuid`.
+- Restoring a backup: set `restored_at` to now before serving it.
 - A reference server in Python: [`server/`](server/).

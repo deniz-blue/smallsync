@@ -56,8 +56,8 @@ changes = Changes()
 async def store(request: Request) -> JSONResponse:
     allowed = scopes(request)
     with log.opened(DB) as connection:
-        store_uuid = log.store_uuid(connection)
-    return JSONResponse({"$type": PROTOCOL, "uuid": store_uuid, "sse": True, "scopes": allowed})
+        identity = log.store_identity(connection)
+    return JSONResponse({"$type": PROTOCOL, **identity, "sse": True, "scopes": allowed})
 
 
 async def pull(request: Request) -> JSONResponse:
