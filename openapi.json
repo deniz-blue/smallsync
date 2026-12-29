@@ -40,6 +40,9 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
 					}
 				}
 			}
@@ -117,6 +120,9 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
 					}
 				}
 			}
@@ -171,6 +177,19 @@
 					},
 					"413": {
 						"description": "Too large",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "schemas/request-error.schema.json"
+								}
+							}
+						}
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
+					},
+					"507": {
+						"description": "The store is full; nothing was applied",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -266,6 +285,9 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"$ref": "#/components/responses/TooManyRequests"
 					}
 				}
 			}
@@ -286,6 +308,24 @@
 					"WWW-Authenticate": {
 						"schema": {
 							"type": "string"
+						}
+					}
+				},
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "schemas/request-error.schema.json"
+						}
+					}
+				}
+			},
+			"TooManyRequests": {
+				"description": "Too many requests",
+				"headers": {
+					"Retry-After": {
+						"description": "Seconds to wait",
+						"schema": {
+							"type": "integer"
 						}
 					}
 				},

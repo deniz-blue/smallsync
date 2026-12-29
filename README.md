@@ -45,6 +45,8 @@ Error responses:
 | `forbidden` | `403` | the token can't read or write a type |
 | `not-found` | `404` | `/subscribe` on a server without it |
 | `too-large` | `413` | the push is too big |
+| `too-many-requests` | `429` | a limit was reached; `Retry-After` says how long to wait |
+| `store-full` | `507` | the push doesn't fit in the store |
 
 ### `GET /`
 

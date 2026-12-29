@@ -14,7 +14,9 @@
 				"unauthorized",
 				"forbidden",
 				"not-found",
-				"too-large"
+				"too-large",
+				"too-many-requests",
+				"store-full"
 			]
 		},
 		"message": {
