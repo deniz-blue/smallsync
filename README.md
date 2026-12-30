@@ -29,6 +29,7 @@ A protocol for syncing one user's typed JSON records through a server. Draft, ve
 
 - Paths are relative to the store's URL.
 - Bodies are JSON. Unknown fields are ignored.
+- Keep integers within ±2^53. Larger ones may lose precision.
 - Requests may carry `Authorization: Bearer <token>` ([Tokens](#tokens)).
 - Servers allow `Authorization` in CORS for web clients on other origins.
 - They allow `Content-Type` and `Last-Event-ID` too, and expose `WWW-Authenticate` and

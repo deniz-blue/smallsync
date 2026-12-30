@@ -120,3 +120,37 @@ def test_other_origins_can_read_the_headers(server):
 
     exposed = response.headers.get("access-control-expose-headers", "").lower()
     assert "www-authenticate" in exposed and "retry-after" in exposed
+
+
+def test_a_patch_test_compares_values_as_json_patch_does(server):
+    def outcome(op: str, value) -> str:
+        return server.push(entry(op, "a", value=value))[0].get("error", "appended")
+
+    def test(path: str, value) -> dict:
+        return {"op": "test", "path": path, "value": value}
+
+    assert outcome("set", {"n": 1, "list": [1, {"x": 2.0}], "big": 9007199254740993}) == "appended"
+    equal = [test("/n", 1.0), test("/list", [1.0, {"x": 2}])]
+    assert outcome("patch", equal) == "appended"
+    for unequal in [
+        test("/n", True),
+        test("/n", "1"),
+        test("/list", [True, {"x": 2}]),
+        test("/list", [1, {"x": 2, "y": 0}]),
+        test("/big", 9007199254740992.0),
+        test("/nothing", None),
+        test("/list/5", 1),
+        test("/n/deeper", 1),
+    ]:
+        assert outcome("patch", [unequal]) == "test-failed", unequal
+
+
+def test_a_push_of_the_wrong_shape_is_refused(server):
+    for body in [
+        [[entry("set", "a", value=1)]],
+        {"entries": [["k", "set", NOTE, "a", 1]]},
+        {"entries": [entry("patch", "a", value=[["add", "/x", 1]])]},
+        {"entries": [entry("set", "a", value=1, key=None)]},
+        {"entries": [entry({"set": None}, "a", value=1)]},
+    ]:
+        server.answer("POST", "/push", 400, json=body)
