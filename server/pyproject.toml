@@ -9,3 +9,9 @@ dependencies = [
     "starlette",
     "uvicorn",
 ]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.4",
+    "pytest>=9.2.0",
+]

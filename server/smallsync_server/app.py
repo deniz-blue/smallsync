@@ -136,7 +136,7 @@ def query_number(request: Request, name: str, default: int, minimum: int) -> int
 
 
 def whole_number(text: str, name: str, minimum: int) -> int:
-    if not text.isascii() or not text.isdigit() or int(text) < minimum:
+    if not text.isascii() or not text.isdigit() or not minimum <= int(text) < 2**63:
         raise RequestError("invalid", f"{name} must be a whole number of at least {minimum}")
     return int(text)
 
@@ -165,6 +165,10 @@ async def request_error(request: Request, error: Exception) -> JSONResponse:
 
 async def not_found(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"error": "not-found", "message": f"no {request.method} {request.url.path}"}, 404)
+
+
+async def failed(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse({"error": "internal", "message": "the server failed"}, 500)
 
 
 async def compact_daily() -> None:
@@ -196,8 +200,9 @@ app = Starlette(
             allow_origins=["*"],
             allow_methods=["GET", "POST"],
             allow_headers=["Authorization", "Content-Type", "Last-Event-ID"],
+            expose_headers=["WWW-Authenticate", "Retry-After"],
         )
     ],
-    exception_handlers={RequestError: request_error, 404: not_found},
+    exception_handlers={RequestError: request_error, 404: not_found, Exception: failed},
     lifespan=lifespan,
 )

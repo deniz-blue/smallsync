@@ -4,6 +4,7 @@ STATUS = {
     "forbidden": 403,
     "not-found": 404,
     "too-large": 413,
+    "internal": 500,
 }
 
 

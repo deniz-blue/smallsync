@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS log (
   key   TEXT    UNIQUE
 );
 CREATE INDEX IF NOT EXISTS log_record ON log (type, id, seq);
+CREATE TABLE IF NOT EXISTS pushed_keys (key TEXT PRIMARY KEY, seq INTEGER NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS store (uuid TEXT NOT NULL, restored_at INTEGER);
 """
 
@@ -49,6 +50,9 @@ def create(path: str) -> None:
         connection.execute(
             "INSERT INTO store (uuid) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM store)",
             (str(uuid.uuid4()),),
+        )
+        connection.execute(
+            "INSERT OR IGNORE INTO pushed_keys (key, seq, at) SELECT key, seq, at FROM log WHERE key IS NOT NULL"
         )
 
 
@@ -88,7 +92,7 @@ def push(connection: sqlite3.Connection, entries: list[dict], at: int) -> list[d
 def push_entry(connection: sqlite3.Connection, entry: dict, at: int) -> dict:
     key = entry.get("key")
     if key is not None:
-        known = connection.execute("SELECT seq FROM log WHERE key = ?", (key,)).fetchone()
+        known = connection.execute("SELECT seq FROM pushed_keys WHERE key = ?", (key,)).fetchone()
         if known:
             return {"seq": known[0]}
     try:
@@ -100,6 +104,8 @@ def push_entry(connection: sqlite3.Connection, entry: dict, at: int) -> dict:
         "INSERT INTO log (op, type, id, at, value, key) VALUES (?, ?, ?, ?, ?, ?)",
         (entry["op"], entry["type"], entry["id"], at, value, key),
     )
+    if key is not None:
+        connection.execute("INSERT INTO pushed_keys (key, seq, at) VALUES (?, ?, ?)", (key, cursor.lastrowid, at))
     return {"seq": cursor.lastrowid}
 
 
@@ -121,7 +127,7 @@ def apply_entry(current: Any, op: str, value: Any) -> Any:
 def replay(rows: Iterable[tuple[str, str | None]]) -> Any:
     value = MISSING
     for op, text in rows:
-        value = apply_entry(value, op, decode(text))
+        value = MISSING if op == "delete" else apply_entry(value, op, decode(text))
     return value
 
 
@@ -168,6 +174,10 @@ def compact(connection: sqlite3.Connection, before: int, deletes_before: int) ->
                  SELECT 1 FROM log AS gone
                  WHERE gone.op = 'delete' AND gone.at < ?
                    AND gone.type = log.type AND gone.id = log.id AND gone.seq >= log.seq)""",
+            (deletes_before,),
+        )
+        connection.execute(
+            "DELETE FROM pushed_keys WHERE at < ? AND key NOT IN (SELECT key FROM log WHERE key IS NOT NULL)",
             (deletes_before,),
         )
 

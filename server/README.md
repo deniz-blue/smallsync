@@ -20,3 +20,5 @@ SMALLSYNC_ACCESS=access.json uv run uvicorn smallsync_server.app:app --port 8080
 - `/pull` pages hold up to 1000 entries.
 - `/subscribe` sends a `: ping` comment after 15 quiet seconds.
 - Static tokens only. A `401` carries `WWW-Authenticate: Bearer`.
+
+`uv run pytest` checks its answers against [`openapi.json`](../openapi.json) and the schemas.
