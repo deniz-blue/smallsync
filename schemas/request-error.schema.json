@@ -16,7 +16,8 @@
 				"not-found",
 				"too-large",
 				"too-many-requests",
-				"store-full"
+				"store-full",
+				"internal"
 			]
 		},
 		"message": {

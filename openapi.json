@@ -41,8 +41,14 @@
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
+					"404": {
+						"$ref": "#/components/responses/NoStore"
+					},
 					"429": {
 						"$ref": "#/components/responses/TooManyRequests"
+					},
+					"default": {
+						"$ref": "#/components/responses/Failed"
 					}
 				}
 			}
@@ -121,8 +127,14 @@
 							}
 						}
 					},
+					"404": {
+						"$ref": "#/components/responses/NoStore"
+					},
 					"429": {
 						"$ref": "#/components/responses/TooManyRequests"
+					},
+					"default": {
+						"$ref": "#/components/responses/Failed"
 					}
 				}
 			}
@@ -175,6 +187,9 @@
 							}
 						}
 					},
+					"404": {
+						"$ref": "#/components/responses/NoStore"
+					},
 					"413": {
 						"description": "Too large",
 						"content": {
@@ -197,6 +212,9 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"$ref": "#/components/responses/Failed"
 					}
 				}
 			}
@@ -277,7 +295,7 @@
 						}
 					},
 					"404": {
-						"description": "This server has no /subscribe",
+						"description": "No store at this address, or no /subscribe",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -288,6 +306,9 @@
 					},
 					"429": {
 						"$ref": "#/components/responses/TooManyRequests"
+					},
+					"default": {
+						"$ref": "#/components/responses/Failed"
 					}
 				}
 			}
@@ -298,12 +319,12 @@
 			"bearer": {
 				"type": "http",
 				"scheme": "bearer",
-				"description": "A static token or an OIDC access token, as the server chooses."
+				"description": "A static token, an OIDC access token or one the server issued, as the server chooses."
 			}
 		},
 		"responses": {
 			"Unauthorized": {
-				"description": "Missing or bad token. May carry `WWW-Authenticate: Bearer resource_metadata=\"…\"` (RFC 9728).",
+				"description": "Missing or bad token. `WWW-Authenticate` is `Bearer`, with `resource_metadata` (RFC 9728) on a server that does OAuth and possibly `error=\"invalid_token\"` for a token it refused.",
 				"headers": {
 					"WWW-Authenticate": {
 						"schema": {
@@ -329,6 +350,26 @@
 						}
 					}
 				},
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "schemas/request-error.schema.json"
+						}
+					}
+				}
+			},
+			"NoStore": {
+				"description": "No store at this address",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "schemas/request-error.schema.json"
+						}
+					}
+				}
+			},
+			"Failed": {
+				"description": "The server failed",
 				"content": {
 					"application/json": {
 						"schema": {
